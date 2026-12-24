@@ -7,10 +7,10 @@ extends Node
 @export var swipe_threshold: float = 80.0
 
 var rooms: Array[Dictionary] = [
-	{"name": "Mutfak", "path": "res://assets/bg/bg_kitchen.png"},
-	{"name": "Salon",  "path": "res://assets/bg/bg_living.png"},
-	{"name": "Bahçe",  "path": "res://assets/bg/bg_garden.png"},
-	{"name": "Banyo",  "path": "res://assets/bg/bg_bathroom.png"}
+	{"name": "Mutfak", "path": "res://assets/bg/bg_kitchen.jpg"},
+	{"name": "Salon",  "path": "res://assets/bg/bg_living.jpg"},
+	{"name": "Bahçe",  "path": "res://assets/bg/bg_garden.jpg"},
+	{"name": "Banyo",  "path": "res://assets/bg/bg_bathroom.jpg"}
 ]
 
 var current_index: int = 1
