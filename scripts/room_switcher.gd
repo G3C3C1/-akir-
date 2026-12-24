@@ -86,10 +86,9 @@ func _set_texture(sprite: Sprite2D, idx: int) -> void:
 	sprite.centered = false
 	sprite.texture = tex
 	var vp := sprite.get_viewport_rect().size
-	# Dikey (1080x1920) ekranda bosluk kalmamasi icin kapsama olcegi
 	var cover_scale := maxf(vp.x / float(img.get_width()), vp.y / float(img.get_height()))
 	sprite.scale = Vector2(cover_scale, cover_scale)
 
 func _update_label() -> void:
-if room_label:
-room_label.text = rooms[current_index]["name"]
+	if room_label:
+		room_label.text = rooms[current_index]["name"]
