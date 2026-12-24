@@ -1,0 +1,7 @@
+[gd_scene format=3 uid="uid://b8rbr5aruep3e"]
+
+[node name="Main" type="Node2D" unique_id=533259203]
+
+[node name="BgCurrent" type="Sprite2D" parent="." unique_id=1444031254]
+
+[node name="BgNext" type="Sprite2D" parent="." unique_id=1300254749]
