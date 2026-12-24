@@ -1,0 +1,24 @@
+[gd_resource type="AudioBusLayout" format=3]
+
+[sub_resource type="AudioEffectRecord" id="AudioEffectRecord_j3pel"]
+
+[sub_resource type="AudioEffectPitchShift" id="AudioEffectPitchShift_g28q7"]
+pitch_scale = 1.6
+
+[resource]
+bus/1/name = &"Record"
+bus/1/solo = false
+bus/1/mute = true
+bus/1/bypass_fx = false
+bus/1/volume_db = 0.0
+bus/1/send = &"Master"
+bus/1/effect/0/effect = SubResource("AudioEffectRecord_j3pel")
+bus/1/effect/0/enabled = true
+bus/2/name = &"Voice"
+bus/2/solo = false
+bus/2/mute = false
+bus/2/bypass_fx = false
+bus/2/volume_db = 0.0
+bus/2/send = &"Master"
+bus/2/effect/0/effect = SubResource("AudioEffectPitchShift_g28q7")
+bus/2/effect/0/enabled = true

@@ -18,34 +18,39 @@ func _ready() -> void:
 
 func _build_rig() -> void:
 	tail_sprite = _ensure_sprite("Tail", tail_path, -2)
-	tail_sprite.position = Vector2(110, 80)
+	# Kuyruk kok noktasindan sallansin
+	tail_sprite.offset = Vector2(74, -716)
+	tail_sprite.position = Vector2(280, 540)
+	tail_sprite.scale = Vector2(0.6, 0.6)
 
 	body_sprite = _ensure_sprite("Body", body_path, 0)
 	body_sprite.position = Vector2.ZERO
 
 	var face_tex := _safe_load(face_sheet_path)
-	eyes_sprite = _ensure_sprite("Eyes", "", 2)
-	eyes_sprite.position = Vector2(0, -135)
+	eyes_sprite = _ensure_sprite("Eyes", "", 2, body_sprite)
+	eyes_sprite.position = Vector2(28, -335)
+	eyes_sprite.scale = Vector2(1.5, 1.5)
 	if face_tex:
 		eyes_sprite.texture = face_tex
 		eyes_sprite.region_enabled = true
 		# face_sheet.png içindeki Idle Eyes bölgesini kendi görseline göre ince ayarla
-		eyes_sprite.region_rect = Rect2(60, 260, 220, 120)
+		eyes_sprite.region_rect = Rect2(100, 565, 300, 150)
 
-	mouth_sprite = _ensure_sprite("Mouth", "", 3)
-	mouth_sprite.position = Vector2(0, -45)
+	mouth_sprite = _ensure_sprite("Mouth", "", 3, body_sprite)
+	mouth_sprite.position = Vector2(28, -165)
+	mouth_sprite.scale = Vector2(1.2, 1.2)
 	if face_tex:
 		mouth_sprite.texture = face_tex
 		mouth_sprite.region_enabled = true
 		# face_sheet.png içindeki Idle Mouth bölgesini kendi görseline göre ince ayarla
-		mouth_sprite.region_rect = Rect2(60, 680, 260, 150)
+		mouth_sprite.region_rect = Rect2(120, 1300, 370, 170)
 
-func _ensure_sprite(node_name: String, tex_path: String, z_idx: int) -> Sprite2D:
-	var s := get_node_or_null(node_name) as Sprite2D
+func _ensure_sprite(node_name: String, tex_path: String, z_idx: int, parent: Node = self) -> Sprite2D:
+	var s := parent.get_node_or_null(node_name) as Sprite2D
 	if s == null:
 		s = Sprite2D.new()
 		s.name = node_name
-		add_child(s)
+		parent.add_child(s)
 	s.z_index = z_idx
 	if tex_path != "":
 		var tex := _safe_load(tex_path)
@@ -72,6 +77,8 @@ func _attach_touch() -> void:
 	if touch_area == null:
 		touch_area = Area2D.new()
 		touch_area.name = "TouchArea"
+		# Script sahneye eklemeden once atanmali, yoksa _ready() calismaz
+		touch_area.set_script(load("res://scripts/cat_touch.gd"))
 		add_child(touch_area)
 
 	var shape_node := touch_area.get_node_or_null("CollisionShape2D") as CollisionShape2D
@@ -84,9 +91,6 @@ func _attach_touch() -> void:
 	circle.radius = touch_radius
 	shape_node.shape = circle
 
-	var touch_script := load("res://scripts/cat_touch.gd")
-	if touch_script and touch_area.get_script() == null:
-		touch_area.set_script(touch_script)
 	if "cat_anim" in touch_area:
 		touch_area.cat_anim = get_node_or_null("CatAnim")
 

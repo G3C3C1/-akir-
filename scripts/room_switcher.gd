@@ -77,16 +77,14 @@ func _set_texture(sprite: Sprite2D, idx: int) -> void:
 	if sprite == null:
 		return
 	var path: String = rooms[idx]["path"]
-	var img := Image.new()
-	var err := img.load(path)
-	if err != OK:
-		push_warning("Image okunamadi: " + path)
+	var tex := load(path) as Texture2D
+	if tex == null:
+		push_warning("Resim okunamadi: " + path)
 		return
-	var tex := ImageTexture.create_from_image(img)
 	sprite.centered = false
 	sprite.texture = tex
 	var vp := sprite.get_viewport_rect().size
-	var cover_scale := maxf(vp.x / float(img.get_width()), vp.y / float(img.get_height()))
+	var cover_scale := maxf(vp.x / float(tex.get_width()), vp.y / float(tex.get_height()))
 	sprite.scale = Vector2(cover_scale, cover_scale)
 
 func _update_label() -> void:
