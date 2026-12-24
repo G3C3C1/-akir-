@@ -6,6 +6,12 @@
 
 [ext_resource type="Script" path="res://scripts/voice_repeater.gd" id="9_voice"]
 
+[ext_resource type="Script" path="res://scripts/room_ui.gd" id="ru_ctrl"]
+[ext_resource type="Texture2D" path="res://assets/ui/room_salon.svg" id="ru_icon_salon"]
+[ext_resource type="Texture2D" path="res://assets/ui/room_mutfak.svg" id="ru_icon_mutfak"]
+[ext_resource type="Texture2D" path="res://assets/ui/room_banyo.svg" id="ru_icon_banyo"]
+[ext_resource type="Texture2D" path="res://assets/ui/room_park.svg" id="ru_icon_park"]
+
 [node name="Main" type="Node2D" unique_id=533259203]
 
 [node name="BgCurrent" type="Sprite2D" parent="." unique_id=1444031254]
@@ -38,22 +44,6 @@ bg_current = NodePath("../BgCurrent")
 bg_next = NodePath("../BgNext")
 room_label = NodePath("../UI/RoomLabel")
 
-[node name="TalkButton" type="Button" parent="UI"]
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -400.0
-offset_top = -200.0
-offset_right = -40.0
-offset_bottom = -50.0
-grow_horizontal = 0
-grow_vertical = 0
-focus_mode = 0
-theme_override_font_sizes/font_size = 56
-text = "Konuş"
-
 [node name="VoiceRepeater" type="Node" parent="."]
 script = ExtResource("9_voice")
 
@@ -61,5 +51,231 @@ script = ExtResource("9_voice")
 
 [node name="VoicePlayer" type="AudioStreamPlayer" parent="VoiceRepeater"]
 
-[connection signal="button_down" from="UI/TalkButton" to="VoiceRepeater" method="start_listen"]
-[connection signal="button_up" from="UI/TalkButton" to="VoiceRepeater" method="stop_and_replay"]
+[node name="SleepShade" type="ColorRect" parent="UI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.03, 0.04, 0.16, 0.55)
+
+[node name="RoomBar" type="HBoxContainer" parent="UI"]
+offset_left = 20.0
+offset_top = 30.0
+offset_right = 1060.0
+offset_bottom = 200.0
+theme_override_constants/separation = 16
+
+[node name="SalonIcon" type="Button" parent="UI/RoomBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+toggle_mode = true
+text = "Salon"
+icon = ExtResource("ru_icon_salon")
+icon_alignment = 1
+vertical_icon_alignment = 0
+theme_override_font_sizes/font_size = 36
+
+[node name="MutfakIcon" type="Button" parent="UI/RoomBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+toggle_mode = true
+text = "Mutfak"
+icon = ExtResource("ru_icon_mutfak")
+icon_alignment = 1
+vertical_icon_alignment = 0
+theme_override_font_sizes/font_size = 36
+
+[node name="BanyoIcon" type="Button" parent="UI/RoomBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+toggle_mode = true
+text = "Banyo"
+icon = ExtResource("ru_icon_banyo")
+icon_alignment = 1
+vertical_icon_alignment = 0
+theme_override_font_sizes/font_size = 36
+
+[node name="ParkIcon" type="Button" parent="UI/RoomBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+toggle_mode = true
+text = "Park"
+icon = ExtResource("ru_icon_park")
+icon_alignment = 1
+vertical_icon_alignment = 0
+theme_override_font_sizes/font_size = 36
+
+[node name="SalonPanel" type="PanelContainer" parent="UI"]
+visible = false
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -230.0
+offset_right = -20.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Row" type="HBoxContainer" parent="UI/SalonPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TalkButton" type="Button" parent="UI/SalonPanel/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Konuş"
+theme_override_font_sizes/font_size = 48
+clip_text = true
+
+[node name="SleepButton" type="Button" parent="UI/SalonPanel/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Uyu"
+theme_override_font_sizes/font_size = 48
+
+[node name="MutfakPanel" type="PanelContainer" parent="UI"]
+visible = false
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -230.0
+offset_right = -20.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Row" type="HBoxContainer" parent="UI/MutfakPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="PrevButton" type="Button" parent="UI/MutfakPanel/Row"]
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+focus_mode = 0
+text = "<"
+theme_override_font_sizes/font_size = 64
+
+[node name="FoodButton" type="Button" parent="UI/MutfakPanel/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Balık"
+theme_override_font_sizes/font_size = 48
+
+[node name="NextButton" type="Button" parent="UI/MutfakPanel/Row"]
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+focus_mode = 0
+text = ">"
+theme_override_font_sizes/font_size = 64
+
+[node name="EatButton" type="Button" parent="UI/MutfakPanel/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Ye"
+theme_override_font_sizes/font_size = 48
+
+[node name="BanyoPanel" type="PanelContainer" parent="UI"]
+visible = false
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -230.0
+offset_right = -20.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Row" type="HBoxContainer" parent="UI/BanyoPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="BathButton" type="Button" parent="UI/BanyoPanel/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Duş Al"
+theme_override_font_sizes/font_size = 48
+
+[node name="ParkPanel" type="PanelContainer" parent="UI"]
+visible = false
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -230.0
+offset_right = -20.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Row" type="HBoxContainer" parent="UI/ParkPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="PlayButton" type="Button" parent="UI/ParkPanel/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "Oyna"
+theme_override_font_sizes/font_size = 48
+
+[node name="FoodMenu" type="PanelContainer" parent="UI"]
+visible = false
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -250.0
+offset_right = -20.0
+offset_bottom = -250.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="List" type="VBoxContainer" parent="UI/FoodMenu"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="UI/FoodMenu/List"]
+layout_mode = 2
+text = "Yemek Seçici"
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 40
+
+[node name="GameMenu" type="PanelContainer" parent="UI"]
+visible = false
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -250.0
+offset_right = -20.0
+offset_bottom = -250.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="List" type="VBoxContainer" parent="UI/GameMenu"]
+layout_mode = 2
+
+[node name="RoomController" type="Node" parent="UI"]
+script = ExtResource("ru_ctrl")
+
+
+[connection signal="button_down" from="UI/SalonPanel/Row/TalkButton" to="VoiceRepeater" method="start_listen"]
+[connection signal="button_up" from="UI/SalonPanel/Row/TalkButton" to="VoiceRepeater" method="stop_and_replay"]

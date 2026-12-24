@@ -3,3 +3,4 @@
 *.import
 android/.gradle/
 android/build/
+yedek_*/

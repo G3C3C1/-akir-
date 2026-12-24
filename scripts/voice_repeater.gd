@@ -47,7 +47,7 @@ func _ready() -> void:
 	_mouth.timeout.connect(_flap_mouth)
 	add_child(_mouth)
 	if talk_button == null:
-		talk_button = get_node_or_null("../UI/TalkButton") as BaseButton
+		talk_button = get_node_or_null("../UI/SalonPanel/Row/TalkButton") as BaseButton
 	if talk_button == null and create_button_if_missing:
 		_create_button()
 	if talk_button:
@@ -109,7 +109,14 @@ func stop_and_replay() -> void:
 
 func cancel_listen() -> void:
 	if is_listening:
-		_stop_recording()
+		_stop_recording(false)
+
+# Kaydi iptal eder ve calan sesi susturur (salondan cikinca)
+func stop_all() -> void:
+	cancel_listen()
+	if is_replaying:
+		_voice.stop()
+		_on_replay_finished()
 
 func replay(recording: AudioStreamWAV) -> void:
 	if recording == null:
@@ -124,12 +131,13 @@ func replay(recording: AudioStreamWAV) -> void:
 	_start_talking()
 	replay_started.emit()
 
-func _stop_recording() -> AudioStreamWAV:
+func _stop_recording(keep: bool = true) -> AudioStreamWAV:
 	_limit.stop()
 	is_listening = false
 	var recording: AudioStreamWAV = null
 	if _record:
-		recording = _record.get_recording()
+		if keep:
+			recording = _record.get_recording()
 		_record.set_recording_active(false)
 	_mic.stop()
 	_set_button_text("Konuş")
@@ -244,6 +252,7 @@ func _create_button() -> void:
 	var button := Button.new()
 	button.text = "Konuş"
 	button.focus_mode = Control.FOCUS_NONE
+	button.clip_text = true
 	button.add_theme_font_size_override("font_size", 56)
 	layer.add_child(button)
 	button.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)

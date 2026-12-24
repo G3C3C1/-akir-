@@ -14,6 +14,10 @@ config/name="Akir"
 run/main_scene="uid://b8rbr5aruep3e"
 config/features=PackedStringArray("4.8")
 
+[audio]
+
+driver/enable_input=true
+
 [display]
 
 window/size/viewport_width=1080
@@ -22,7 +26,3 @@ window/size/window_width_override=450
 window/size/window_height_override=800
 window/stretch/mode="canvas_items"
 window/handheld/orientation=1
-
-[audio]
-
-driver/enable_input=true
