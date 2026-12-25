@@ -6,11 +6,26 @@
 
 [ext_resource type="Script" path="res://scripts/voice_repeater.gd" id="9_voice"]
 
+
 [ext_resource type="Script" path="res://scripts/room_ui.gd" id="ru_ctrl"]
-[ext_resource type="Texture2D" path="res://assets/ui/room_salon.svg" id="ru_icon_salon"]
-[ext_resource type="Texture2D" path="res://assets/ui/room_mutfak.svg" id="ru_icon_mutfak"]
-[ext_resource type="Texture2D" path="res://assets/ui/room_banyo.svg" id="ru_icon_banyo"]
-[ext_resource type="Texture2D" path="res://assets/ui/room_park.svg" id="ru_icon_park"]
+[ext_resource type="Theme" path="res://assets/ui/ui_theme.tres" id="ru_theme"]
+[ext_resource type="Texture2D" path="res://assets/ui/ic_salon.svg" id="ru_ic_salon"]
+[ext_resource type="Texture2D" path="res://assets/ui/ic_mutfak.svg" id="ru_ic_mutfak"]
+[ext_resource type="Texture2D" path="res://assets/ui/ic_banyo.svg" id="ru_ic_banyo"]
+[ext_resource type="Texture2D" path="res://assets/ui/ic_park.svg" id="ru_ic_park"]
+[ext_resource type="Texture2D" path="res://assets/ui/ic_sleep.svg" id="ru_ic_sleep"]
+[ext_resource type="Texture2D" path="res://assets/ui/ic_mic.svg" id="ru_ic_mic"]
+[ext_resource type="Texture2D" path="res://assets/ui/ic_sound.svg" id="ru_ic_sound"]
+[ext_resource type="Texture2D" path="res://assets/ui/ic_food.svg" id="ru_ic_food"]
+[ext_resource type="Texture2D" path="res://assets/ui/ic_energy.svg" id="ru_ic_energy"]
+[ext_resource type="Texture2D" path="res://assets/ui/ic_clean.svg" id="ru_ic_clean"]
+[ext_resource type="Texture2D" path="res://assets/ui/ic_eat.svg" id="ru_ic_eat"]
+[ext_resource type="Texture2D" path="res://assets/ui/ic_bath.svg" id="ru_ic_bath"]
+[ext_resource type="Texture2D" path="res://assets/ui/ic_play.svg" id="ru_ic_play"]
+
+[ext_resource type="Script" path="res://scripts/food_drag.gd" id="food_drag"]
+
+[ext_resource type="Script" path="res://scripts/bath_controller.gd" id="bath_ctrl"]
 
 [node name="Main" type="Node2D" unique_id=533259203]
 
@@ -59,223 +74,450 @@ anchor_bottom = 1.0
 mouse_filter = 2
 color = Color(0.03, 0.04, 0.16, 0.55)
 
-[node name="RoomBar" type="HBoxContainer" parent="UI"]
-offset_left = 20.0
-offset_top = 30.0
-offset_right = 1060.0
-offset_bottom = 200.0
-theme_override_constants/separation = 16
+[node name="TopBarBg" type="Panel" parent="UI"]
+offset_left = 37.0
+offset_top = 33.0
+offset_right = 1043.0
+offset_bottom = 223.0
+theme = ExtResource("ru_theme")
+theme_type_variation = &"GlassPanel"
 
-[node name="SalonIcon" type="Button" parent="UI/RoomBar"]
+[node name="TopBar" type="HBoxContainer" parent="UI"]
+offset_left = 52.0
+offset_top = 46.0
+offset_right = 1028.0
+offset_bottom = 210.0
+theme = ExtResource("ru_theme")
+theme_override_constants/separation = 12
+
+[node name="SalonIcon" type="Button" parent="UI/TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 toggle_mode = true
+theme_type_variation = &"TabButton"
 text = "Salon"
-icon = ExtResource("ru_icon_salon")
+icon = ExtResource("ru_ic_salon")
 icon_alignment = 1
 vertical_icon_alignment = 0
-theme_override_font_sizes/font_size = 36
+expand_icon = true
 
-[node name="MutfakIcon" type="Button" parent="UI/RoomBar"]
+[node name="MutfakIcon" type="Button" parent="UI/TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 toggle_mode = true
+theme_type_variation = &"TabButton"
 text = "Mutfak"
-icon = ExtResource("ru_icon_mutfak")
+icon = ExtResource("ru_ic_mutfak")
 icon_alignment = 1
 vertical_icon_alignment = 0
-theme_override_font_sizes/font_size = 36
+expand_icon = true
 
-[node name="BanyoIcon" type="Button" parent="UI/RoomBar"]
+[node name="BanyoIcon" type="Button" parent="UI/TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 toggle_mode = true
+theme_type_variation = &"TabButton"
 text = "Banyo"
-icon = ExtResource("ru_icon_banyo")
+icon = ExtResource("ru_ic_banyo")
 icon_alignment = 1
 vertical_icon_alignment = 0
-theme_override_font_sizes/font_size = 36
+expand_icon = true
 
-[node name="ParkIcon" type="Button" parent="UI/RoomBar"]
+[node name="ParkIcon" type="Button" parent="UI/TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
 toggle_mode = true
+theme_type_variation = &"TabButton"
 text = "Park"
-icon = ExtResource("ru_icon_park")
+icon = ExtResource("ru_ic_park")
 icon_alignment = 1
 vertical_icon_alignment = 0
-theme_override_font_sizes/font_size = 36
+expand_icon = true
 
-[node name="SalonPanel" type="PanelContainer" parent="UI"]
+[node name="Badges" type="HBoxContainer" parent="UI"]
+offset_left = 473.0
+offset_top = 253.0
+offset_right = 1043.0
+offset_bottom = 329.0
+theme = ExtResource("ru_theme")
+mouse_filter = 2
+theme_override_constants/separation = 14
+alignment = 2
+
+[node name="Food" type="PanelContainer" parent="UI/Badges"]
+custom_minimum_size = Vector2(176, 76)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Pill"
+
+[node name="Box" type="HBoxContainer" parent="UI/Badges/Food"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="UI/Badges/Food/Box"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("ru_ic_food")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Value" type="Label" parent="UI/Badges/Food/Box"]
+layout_mode = 2
+theme_type_variation = &"BadgeLabel"
+text = "100%"
+
+[node name="Energy" type="PanelContainer" parent="UI/Badges"]
+custom_minimum_size = Vector2(176, 76)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Pill"
+
+[node name="Box" type="HBoxContainer" parent="UI/Badges/Energy"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="UI/Badges/Energy/Box"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("ru_ic_energy")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Value" type="Label" parent="UI/Badges/Energy/Box"]
+layout_mode = 2
+theme_type_variation = &"BadgeLabel"
+text = "100%"
+
+[node name="Clean" type="PanelContainer" parent="UI/Badges"]
+custom_minimum_size = Vector2(176, 76)
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Pill"
+
+[node name="Box" type="HBoxContainer" parent="UI/Badges/Clean"]
+layout_mode = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="UI/Badges/Clean/Box"]
+custom_minimum_size = Vector2(46, 46)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("ru_ic_clean")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Value" type="Label" parent="UI/Badges/Clean/Box"]
+layout_mode = 2
+theme_type_variation = &"BadgeLabel"
+text = "100%"
+
+[node name="SalonPanel" type="Control" parent="UI"]
 visible = false
-anchors_preset = 12
-anchor_top = 1.0
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = -230.0
-offset_right = -20.0
-offset_bottom = -30.0
-grow_horizontal = 2
-grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("ru_theme")
 
-[node name="Row" type="HBoxContainer" parent="UI/SalonPanel"]
-layout_mode = 2
-theme_override_constants/separation = 16
+[node name="Bg" type="Panel" parent="UI/SalonPanel"]
+offset_left = 37.0
+offset_top = 1700.0
+offset_right = 1043.0
+offset_bottom = 1900.0
+theme_type_variation = &"GlassPanel"
 
-[node name="TalkButton" type="Button" parent="UI/SalonPanel/Row"]
-layout_mode = 2
-size_flags_horizontal = 3
+[node name="Rings" type="Control" parent="UI/SalonPanel"]
+offset_left = 540.0
+offset_top = 1725.0
+offset_right = 540.0
+offset_bottom = 1725.0
+visible = false
+mouse_filter = 2
+
+[node name="Outer" type="Panel" parent="UI/SalonPanel/Rings"]
+offset_left = -165.0
+offset_top = -165.0
+offset_right = 165.0
+offset_bottom = 165.0
+mouse_filter = 2
+theme_type_variation = &"RingSoft"
+
+[node name="Inner" type="Panel" parent="UI/SalonPanel/Rings"]
+offset_left = -135.0
+offset_top = -135.0
+offset_right = 135.0
+offset_bottom = 135.0
+mouse_filter = 2
+theme_type_variation = &"Ring"
+
+[node name="SleepButton" type="Button" parent="UI/SalonPanel"]
+offset_left = 80.0
+offset_top = 1722.0
+offset_right = 200.0
+offset_bottom = 1842.0
 focus_mode = 0
+theme_type_variation = &"RoundButton"
+icon = ExtResource("ru_ic_sleep")
+expand_icon = true
+icon_alignment = 1
+toggle_mode = true
+
+[node name="SleepLabel" type="Label" parent="UI/SalonPanel"]
+offset_left = 50.0
+offset_top = 1844.0
+offset_right = 230.0
+offset_bottom = 1900.0
+mouse_filter = 2
+theme_type_variation = &"CaptionLabel"
+text = "Uyu"
+horizontal_alignment = 1
+
+[node name="TalkButton" type="Button" parent="UI/SalonPanel"]
+offset_left = 445.0
+offset_top = 1630.0
+offset_right = 635.0
+offset_bottom = 1820.0
+focus_mode = 0
+theme_type_variation = &"MicButton"
+icon = ExtResource("ru_ic_mic")
+expand_icon = true
+icon_alignment = 1
+toggle_mode = true
+
+[node name="TalkLabel" type="Label" parent="UI/SalonPanel"]
+offset_left = 340.0
+offset_top = 1832.0
+offset_right = 740.0
+offset_bottom = 1888.0
+mouse_filter = 2
+theme_type_variation = &"CaptionLabel"
 text = "Konuş"
-theme_override_font_sizes/font_size = 48
+horizontal_alignment = 1
+
+[node name="SoundButton" type="Button" parent="UI/SalonPanel"]
+offset_left = 880.0
+offset_top = 1722.0
+offset_right = 1000.0
+offset_bottom = 1842.0
+focus_mode = 0
+theme_type_variation = &"RoundButton"
+icon = ExtResource("ru_ic_sound")
+expand_icon = true
+icon_alignment = 1
+
+[node name="SoundLabel" type="Label" parent="UI/SalonPanel"]
+offset_left = 850.0
+offset_top = 1844.0
+offset_right = 1030.0
+offset_bottom = 1900.0
+mouse_filter = 2
+theme_type_variation = &"CaptionLabel"
+text = "Ses"
+horizontal_alignment = 1
+
+[node name="MutfakPanel" type="Control" parent="UI"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("ru_theme")
+
+[node name="Bg" type="Panel" parent="UI/MutfakPanel"]
+offset_left = 37.0
+offset_top = 1700.0
+offset_right = 1043.0
+offset_bottom = 1900.0
+theme_type_variation = &"GlassPanel"
+
+[node name="PrevButton" type="Button" parent="UI/MutfakPanel"]
+offset_left = 70.0
+offset_top = 1740.0
+offset_right = 190.0
+offset_bottom = 1860.0
+focus_mode = 0
+theme_type_variation = &"RoundButton"
+text = "<"
+
+[node name="FoodButton" type="Button" parent="UI/MutfakPanel"]
+offset_left = 210.0
+offset_top = 1750.0
+offset_right = 570.0
+offset_bottom = 1850.0
+focus_mode = 0
+theme_type_variation = &"Button"
+text = "Balık"
 clip_text = true
 
-[node name="SleepButton" type="Button" parent="UI/SalonPanel/Row"]
-layout_mode = 2
-size_flags_horizontal = 3
+[node name="NextButton" type="Button" parent="UI/MutfakPanel"]
+offset_left = 590.0
+offset_top = 1740.0
+offset_right = 710.0
+offset_bottom = 1860.0
 focus_mode = 0
-text = "Uyu"
-theme_override_font_sizes/font_size = 48
-
-[node name="MutfakPanel" type="PanelContainer" parent="UI"]
-visible = false
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = -230.0
-offset_right = -20.0
-offset_bottom = -30.0
-grow_horizontal = 2
-grow_vertical = 0
-
-[node name="Row" type="HBoxContainer" parent="UI/MutfakPanel"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="PrevButton" type="Button" parent="UI/MutfakPanel/Row"]
-custom_minimum_size = Vector2(140, 0)
-layout_mode = 2
-focus_mode = 0
-text = "<"
-theme_override_font_sizes/font_size = 64
-
-[node name="FoodButton" type="Button" parent="UI/MutfakPanel/Row"]
-layout_mode = 2
-size_flags_horizontal = 3
-focus_mode = 0
-text = "Balık"
-theme_override_font_sizes/font_size = 48
-
-[node name="NextButton" type="Button" parent="UI/MutfakPanel/Row"]
-custom_minimum_size = Vector2(140, 0)
-layout_mode = 2
-focus_mode = 0
+theme_type_variation = &"RoundButton"
 text = ">"
-theme_override_font_sizes/font_size = 64
 
-[node name="EatButton" type="Button" parent="UI/MutfakPanel/Row"]
-layout_mode = 2
-size_flags_horizontal = 3
+[node name="EatButton" type="Button" parent="UI/MutfakPanel"]
+offset_left = 750.0
+offset_top = 1735.0
+offset_right = 1010.0
+offset_bottom = 1865.0
 focus_mode = 0
+theme_type_variation = &"AccentButton"
 text = "Ye"
-theme_override_font_sizes/font_size = 48
+icon = ExtResource("ru_ic_eat")
+expand_icon = true
+icon_alignment = 0
 
-[node name="BanyoPanel" type="PanelContainer" parent="UI"]
+[node name="BanyoPanel" type="Control" parent="UI"]
 visible = false
-anchors_preset = 12
-anchor_top = 1.0
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = -230.0
-offset_right = -20.0
-offset_bottom = -30.0
-grow_horizontal = 2
-grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("ru_theme")
 
-[node name="Row" type="HBoxContainer" parent="UI/BanyoPanel"]
-layout_mode = 2
-theme_override_constants/separation = 16
+[node name="Bg" type="Panel" parent="UI/BanyoPanel"]
+offset_left = 37.0
+offset_top = 1700.0
+offset_right = 1043.0
+offset_bottom = 1900.0
+theme_type_variation = &"GlassPanel"
 
-[node name="BathButton" type="Button" parent="UI/BanyoPanel/Row"]
-layout_mode = 2
-size_flags_horizontal = 3
+[node name="BathButton" type="Button" parent="UI/BanyoPanel"]
+offset_left = 315.0
+offset_top = 1730.0
+offset_right = 765.0
+offset_bottom = 1870.0
 focus_mode = 0
+theme_type_variation = &"AccentButton"
 text = "Duş Al"
-theme_override_font_sizes/font_size = 48
+icon = ExtResource("ru_ic_bath")
+expand_icon = true
+icon_alignment = 0
 
-[node name="ParkPanel" type="PanelContainer" parent="UI"]
+[node name="ParkPanel" type="Control" parent="UI"]
 visible = false
-anchors_preset = 12
-anchor_top = 1.0
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = -230.0
-offset_right = -20.0
-offset_bottom = -30.0
-grow_horizontal = 2
-grow_vertical = 0
+mouse_filter = 2
+theme = ExtResource("ru_theme")
 
-[node name="Row" type="HBoxContainer" parent="UI/ParkPanel"]
-layout_mode = 2
-theme_override_constants/separation = 16
+[node name="Bg" type="Panel" parent="UI/ParkPanel"]
+offset_left = 37.0
+offset_top = 1700.0
+offset_right = 1043.0
+offset_bottom = 1900.0
+theme_type_variation = &"GlassPanel"
 
-[node name="PlayButton" type="Button" parent="UI/ParkPanel/Row"]
-layout_mode = 2
-size_flags_horizontal = 3
+[node name="PlayButton" type="Button" parent="UI/ParkPanel"]
+offset_left = 315.0
+offset_top = 1730.0
+offset_right = 765.0
+offset_bottom = 1870.0
 focus_mode = 0
+theme_type_variation = &"AccentButton"
 text = "Oyna"
-theme_override_font_sizes/font_size = 48
+icon = ExtResource("ru_ic_play")
+expand_icon = true
+icon_alignment = 0
 
 [node name="FoodMenu" type="PanelContainer" parent="UI"]
 visible = false
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = -250.0
-offset_right = -20.0
-offset_bottom = -250.0
-grow_horizontal = 2
+offset_left = 37.0
+offset_top = 1680.0
+offset_right = 1043.0
+offset_bottom = 1680.0
 grow_vertical = 0
+theme = ExtResource("ru_theme")
+theme_type_variation = &"MenuPanel"
 
 [node name="List" type="VBoxContainer" parent="UI/FoodMenu"]
 layout_mode = 2
+theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="UI/FoodMenu/List"]
 layout_mode = 2
+theme_type_variation = &"CaptionLabel"
 text = "Yemek Seçici"
 horizontal_alignment = 1
-theme_override_font_sizes/font_size = 40
 
 [node name="GameMenu" type="PanelContainer" parent="UI"]
 visible = false
-anchors_preset = 12
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = -250.0
-offset_right = -20.0
-offset_bottom = -250.0
-grow_horizontal = 2
+offset_left = 37.0
+offset_top = 1680.0
+offset_right = 1043.0
+offset_bottom = 1680.0
 grow_vertical = 0
+theme = ExtResource("ru_theme")
+theme_type_variation = &"MenuPanel"
 
 [node name="List" type="VBoxContainer" parent="UI/GameMenu"]
 layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="SoundMenu" type="PanelContainer" parent="UI"]
+visible = false
+offset_left = 37.0
+offset_top = 1500.0
+offset_right = 1043.0
+offset_bottom = 1500.0
+grow_vertical = 0
+theme = ExtResource("ru_theme")
+theme_type_variation = &"MenuPanel"
+
+[node name="List" type="VBoxContainer" parent="UI/SoundMenu"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="UI/SoundMenu/List"]
+layout_mode = 2
+theme_type_variation = &"CaptionLabel"
+text = "Ses inceliği"
+horizontal_alignment = 1
+
+[node name="PitchSlider" type="HSlider" parent="UI/SoundMenu/List"]
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+min_value = 1.0
+max_value = 2.5
+step = 0.05
+value = 1.6
+focus_mode = 0
+
+[node name="Title2" type="Label" parent="UI/SoundMenu/List"]
+layout_mode = 2
+theme_type_variation = &"CaptionLabel"
+text = "Mikrofon hassasiyeti"
+horizontal_alignment = 1
+
+[node name="SenseSlider" type="HSlider" parent="UI/SoundMenu/List"]
+custom_minimum_size = Vector2(0, 70)
+layout_mode = 2
+min_value = 20.0
+max_value = 55.0
+step = 1.0
+value = 35.0
+focus_mode = 0
 
 [node name="RoomController" type="Node" parent="UI"]
 script = ExtResource("ru_ctrl")
 
 
-[connection signal="button_down" from="UI/SalonPanel/Row/TalkButton" to="VoiceRepeater" method="start_listen"]
-[connection signal="button_up" from="UI/SalonPanel/Row/TalkButton" to="VoiceRepeater" method="stop_and_replay"]
+
+[node name="FoodDrag" type="Node" parent="."]
+script = ExtResource("food_drag")
+
+[node name="BathController" type="Node" parent="."]
+script = ExtResource("bath_ctrl")

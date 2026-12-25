@@ -1,6 +1,6 @@
 extends Node
 
-@export var cat_y: float = 1130.0
+@export var cat_y: float = 1125.0
 @export var animation_player: AnimationPlayer # Istege bagli: "eat", "bath"
 
 const PANELS: Array[String] = ["SalonPanel", "MutfakPanel", "BanyoPanel", "ParkPanel"]
@@ -14,6 +14,14 @@ var _room: int = 0
 var _action: Tween
 var _particles: Array[CPUParticles2D] = []
 var _game_layer: CanvasLayer
+var stats: Dictionary = {"food": 85.0, "energy": 90.0, "clean": 75.0}
+var _save_timer: float = 0.0
+var _ring_tween: Tween
+var _mic_note: String = ""
+
+const SAVE_PATH := "user://tekir.cfg"
+const DECAY := {"food": 0.05, "energy": 0.03, "clean": 0.02} # saniyede yuzde
+const THEME_PATH := "res://assets/ui/ui_theme.tres"
 
 @onready var main: Node = get_parent().get_parent()
 @onready var ui: CanvasLayer = get_parent()
@@ -24,22 +32,21 @@ var _game_layer: CanvasLayer
 func _ready() -> void:
 	if cat_rig:
 		cat_rig.position.y = cat_y
-	var label := ui.get_node_or_null("RoomLabel") as Control
-	if label:
-		label.offset_top = 215.0
-		label.offset_bottom = 315.0
+	_style_room_label()
 	for i in ICONS.size():
-		_connect_button("RoomBar/" + ICONS[i], _go.bind(i))
-	_connect_button("SalonPanel/Row/SleepButton", _toggle_sleep)
-	var talk := ui.get_node_or_null("SalonPanel/Row/TalkButton") as BaseButton
-	if talk:
-		talk.button_down.connect(_wake)
-	_connect_button("MutfakPanel/Row/PrevButton", _step_food.bind(-1))
-	_connect_button("MutfakPanel/Row/NextButton", _step_food.bind(1))
-	_connect_button("MutfakPanel/Row/FoodButton", _toggle_menu.bind("FoodMenu"))
-	_connect_button("MutfakPanel/Row/EatButton", _eat)
-	_connect_button("BanyoPanel/Row/BathButton", _bath)
-	_connect_button("ParkPanel/Row/PlayButton", _open_games)
+		_connect_button("TopBar/" + ICONS[i], _go.bind(i))
+	_connect_button("SalonPanel/SleepButton", _toggle_sleep)
+	_connect_button("SalonPanel/SoundButton", _toggle_menu.bind("SoundMenu"))
+	var mic := _mic_button()
+	if mic:
+		mic.toggled.connect(_on_mic_toggled)
+	_setup_voice()
+	_connect_button("MutfakPanel/PrevButton", _step_food.bind(-1))
+	_connect_button("MutfakPanel/NextButton", _step_food.bind(1))
+	_connect_button("MutfakPanel/FoodButton", _toggle_menu.bind("FoodMenu"))
+	_connect_button("MutfakPanel/EatButton", _eat)
+	_connect_button("BanyoPanel/BathButton", _bath)
+	_connect_button("ParkPanel/PlayButton", _open_games)
 	_fill_food_menu()
 	_step_food(0)
 	if switcher and switcher.has_signal("room_changed"):
@@ -48,6 +55,131 @@ func _ready() -> void:
 	else:
 		push_warning("RoomUI: RoomSwitcher bulunamadi.")
 	_show_room(_room)
+	_update_badges()
+
+func _process(delta: float) -> void:
+	for key in stats:
+		var rate: float = DECAY[key]
+		if key == "energy" and sleeping:
+			rate = -2.0
+		stats[key] = clampf(stats[key] - rate * delta, 0.0, 100.0)
+	_update_badges()
+	_save_timer += delta
+	if _save_timer >= 10.0:
+		_save()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_save()
+
+func _update_badges() -> void:
+	for entry in [["Food", "food"], ["Energy", "energy"], ["Clean", "clean"]]:
+		var label := ui.get_node_or_null("Badges/%s/Box/Value" % entry[0]) as Label
+		if label:
+			label.text = "%d%%" % roundi(stats[entry[1]])
+
+func _add_stat(key: String, amount: float) -> void:
+	stats[key] = clampf(stats[key] + amount, 0.0, 100.0)
+	_save()
+
+func _load() -> void:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK:
+		return
+	for key in stats:
+		stats[key] = clampf(float(config.get_value("stats", key, stats[key])), 0.0, 100.0)
+	if voice:
+		voice.set_pitch(float(config.get_value("voice", "pitch", voice.pitch)))
+		voice.threshold_db = float(config.get_value("voice", "threshold_db", voice.threshold_db))
+
+func _save() -> void:
+	_save_timer = 0.0
+	var config := ConfigFile.new()
+	for key in stats:
+		config.set_value("stats", key, stats[key])
+	if voice:
+		config.set_value("voice", "pitch", voice.pitch)
+		config.set_value("voice", "threshold_db", voice.threshold_db)
+	config.save(SAVE_PATH)
+
+func _style_room_label() -> void:
+	var label := ui.get_node_or_null("RoomLabel") as Label
+	if label == null:
+		return
+	if ResourceLoader.exists(THEME_PATH):
+		label.theme = load(THEME_PATH)
+	label.theme_type_variation = &"RoomPill"
+	for key in ["font_size", "outline_size"]:
+		label.remove_theme_font_size_override(key)
+		label.remove_theme_constant_override(key)
+	label.remove_theme_color_override("font_outline_color")
+	label.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	label.position = Vector2(37, 253)
+	label.size = Vector2(220, 76)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+
+# --- Mikrofon ---
+func _mic_button() -> Button:
+	return ui.get_node_or_null("SalonPanel/TalkButton") as Button
+
+func _setup_voice() -> void:
+	_load()
+	if voice == null or not voice.has_signal("state_changed"):
+		push_warning("RoomUI: VoiceRepeater bulunamadi.")
+		return
+	voice.state_changed.connect(_on_voice_state)
+	voice.mic_failed.connect(_on_mic_failed)
+	var pitch := ui.get_node_or_null("SoundMenu/List/PitchSlider") as HSlider
+	if pitch:
+		pitch.value = voice.pitch
+		pitch.value_changed.connect(func(v: float) -> void:
+			voice.set_pitch(v)
+			_save())
+	var sense := ui.get_node_or_null("SoundMenu/List/SenseSlider") as HSlider
+	if sense:
+		# Saga kaydirinca daha hassas (esik daha dusuk)
+		sense.value = -voice.threshold_db
+		sense.value_changed.connect(func(v: float) -> void:
+			voice.threshold_db = -v
+			_save())
+	_on_voice_state(voice.state)
+
+func _on_mic_toggled(pressed: bool) -> void:
+	_mic_note = ""
+	if pressed:
+		_wake()
+		_close_menus()
+	if voice:
+		voice.set_enabled(pressed)
+
+func _on_mic_failed(_reason: String) -> void:
+	_mic_note = "Mikrofon yok"
+	_on_voice_state(0)
+
+func _on_voice_state(state: int) -> void:
+	var mic := _mic_button()
+	if mic:
+		mic.set_pressed_no_signal(state != 0)
+	var caption := ui.get_node_or_null("SalonPanel/TalkLabel") as Label
+	if caption:
+		var texts: Array[String] = ["Konuş", "Dinliyor", "Duyuyorum", "Tekrarlıyor", "Dinliyor"]
+		caption.text = _mic_note if state == 0 and _mic_note != "" else texts[state]
+	_set_rings(state != 0)
+
+func _set_rings(active: bool) -> void:
+	var rings := ui.get_node_or_null("SalonPanel/Rings") as Control
+	if rings == null or rings.visible == active:
+		return
+	rings.visible = active
+	if _ring_tween:
+		_ring_tween.kill()
+		_ring_tween = null
+	rings.scale = Vector2.ONE
+	if active:
+		_ring_tween = rings.create_tween().set_loops()
+		_ring_tween.tween_property(rings, "scale", Vector2(1.08, 1.08), 0.6).set_trans(Tween.TRANS_SINE)
+		_ring_tween.tween_property(rings, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_SINE)
 
 func _connect_button(path: String, action: Callable) -> void:
 	var button := ui.get_node_or_null(path) as BaseButton
@@ -80,13 +212,12 @@ func _show_room(index: int) -> void:
 func _highlight() -> void:
 	var current: int = switcher.current_index if switcher else _room
 	for i in ICONS.size():
-		var button := ui.get_node_or_null("RoomBar/" + ICONS[i]) as Button
+		var button := ui.get_node_or_null("TopBar/" + ICONS[i]) as Button
 		if button:
 			button.set_pressed_no_signal(i == current)
-			button.modulate = Color(1.0, 0.85, 0.35) if i == current else Color(1, 1, 1, 0.8)
 
 func _close_menus() -> void:
-	for menu_name in ["FoodMenu", "GameMenu"]:
+	for menu_name in ["FoodMenu", "GameMenu", "SoundMenu"]:
 		var menu := ui.get_node_or_null(menu_name) as CanvasItem
 		if menu:
 			menu.visible = false
@@ -94,7 +225,9 @@ func _close_menus() -> void:
 func _toggle_menu(menu_name: String) -> void:
 	var menu := ui.get_node_or_null(menu_name) as CanvasItem
 	if menu:
-		menu.visible = not menu.visible
+		var open := not menu.visible
+		_close_menus()
+		menu.visible = open
 
 func _cat_anim() -> Node:
 	return cat_rig.get_node_or_null("CatAnim") if cat_rig else null
@@ -137,9 +270,12 @@ func _apply_sleep() -> void:
 	var shade := ui.get_node_or_null("SleepShade") as CanvasItem
 	if shade:
 		shade.visible = sleeping
-	var button := ui.get_node_or_null("SalonPanel/Row/SleepButton") as Button
+	var button := ui.get_node_or_null("SalonPanel/SleepButton") as Button
 	if button:
-		button.text = "Uyandır" if sleeping else "Uyu"
+		button.set_pressed_no_signal(sleeping)
+	var caption := ui.get_node_or_null("SalonPanel/SleepLabel") as Label
+	if caption:
+		caption.text = "Uyandır" if sleeping else "Uyu"
 	var touch := cat_rig.get_node_or_null("TouchArea") if cat_rig else null
 	if touch:
 		touch.process_mode = Node.PROCESS_MODE_DISABLED if sleeping else Node.PROCESS_MODE_INHERIT
@@ -161,7 +297,7 @@ func _select_food(index: int) -> void:
 
 func _step_food(step: int) -> void:
 	food_index = posmod(food_index + step, FOODS.size())
-	var button := ui.get_node_or_null("MutfakPanel/Row/FoodButton") as Button
+	var button := ui.get_node_or_null("MutfakPanel/FoodButton") as Button
 	if button:
 		button.text = FOODS[food_index]
 
@@ -169,6 +305,7 @@ func _eat() -> void:
 	if _action and _action.is_running():
 		return
 	_close_menus()
+	_add_stat("food", 15.0)
 	if _play_animation(&"eat"):
 		return
 	var anim := _cat_anim()
@@ -192,6 +329,7 @@ func _eat() -> void:
 func _bath() -> void:
 	if (_action and _action.is_running()) or cat_rig == null:
 		return
+	_add_stat("clean", 25.0)
 	_particles = [
 		_make_particles(Vector2(0, -560), Color(0.45, 0.75, 1.0, 0.9), Vector2(0, 1400), 0.35, 120),
 		_make_particles(Vector2(0, 80), Color(1, 1, 1, 0.85), Vector2(0, -90), 1.4, 60),
@@ -279,7 +417,6 @@ func _make_button(text: String) -> Button:
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
 	button.custom_minimum_size = Vector2(0, 110)
-	button.add_theme_font_size_override("font_size", 48)
 	return button
 
 func _start_game(path: String) -> void:
@@ -297,6 +434,8 @@ func _start_game(path: String) -> void:
 	_game_layer.add_child(back)
 	_game_layer.add_child(packed.instantiate())
 	var close := _make_button("Kapat")
+	if ResourceLoader.exists(THEME_PATH):
+		close.theme = load(THEME_PATH)
 	close.position = Vector2(30, 30)
 	close.size = Vector2(240, 110)
 	close.pressed.connect(_close_game)
