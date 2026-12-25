@@ -16,3 +16,5 @@ Godot oyun projesi.
 
 Boş klasörler `.gitkeep` dosyalarıyla depoda tutulur. Projeyi Godot Project Manager
 üzerinden `project.godot` dosyasını seçerek açabilirsiniz.
+
+Mimari, düğüm yolları ve sinyal akışları: [BENI_OKU.md](BENI_OKU.md)

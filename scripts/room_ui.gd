@@ -5,26 +5,22 @@ extends Node
 
 const PANELS: Array[String] = ["SalonPanel", "MutfakPanel", "BanyoPanel", "ParkPanel"]
 const ICONS: Array[String] = ["SalonIcon", "MutfakIcon", "BanyoIcon", "ParkIcon"]
-const FOODS: Array[String] = ["Balık", "Süt", "Köfte", "Mama"]
 const GAME_DIR := "res://scenes/minigames"
 
-var food_index: int = 0
 var sleeping: bool = false
 var _room: int = 0
 var _action: Tween
 var _particles: Array[CPUParticles2D] = []
 var _game_layer: CanvasLayer
-var stats: Dictionary = {"food": 85.0, "energy": 90.0, "clean": 75.0}
-var _save_timer: float = 0.0
 var _ring_tween: Tween
 var _mic_note: String = ""
 
 const SAVE_PATH := "user://tekir.cfg"
-const DECAY := {"food": 0.05, "energy": 0.03, "clean": 0.02} # saniyede yuzde
 const THEME_PATH := "res://assets/ui/ui_theme.tres"
 
 @onready var main: Node = get_parent().get_parent()
 @onready var ui: CanvasLayer = get_parent()
+@onready var stats: Node = main.get_node_or_null("Stats")
 @onready var switcher: Node = main.get_node_or_null("RoomSwitcher")
 @onready var voice: Node = main.get_node_or_null("VoiceRepeater")
 @onready var cat_rig: Node2D = main.get_node_or_null("CatRig")
@@ -41,14 +37,8 @@ func _ready() -> void:
 	if mic:
 		mic.toggled.connect(_on_mic_toggled)
 	_setup_voice()
-	_connect_button("MutfakPanel/PrevButton", _step_food.bind(-1))
-	_connect_button("MutfakPanel/NextButton", _step_food.bind(1))
-	_connect_button("MutfakPanel/FoodButton", _toggle_menu.bind("FoodMenu"))
-	_connect_button("MutfakPanel/EatButton", _eat)
 	_connect_button("BanyoPanel/BathButton", _bath)
 	_connect_button("ParkPanel/PlayButton", _open_games)
-	_fill_food_menu()
-	_step_food(0)
 	if switcher and switcher.has_signal("room_changed"):
 		switcher.room_changed.connect(_on_room_changed)
 		_room = switcher.current_index
@@ -57,46 +47,29 @@ func _ready() -> void:
 	_show_room(_room)
 	_update_badges()
 
-func _process(delta: float) -> void:
-	for key in stats:
-		var rate: float = DECAY[key]
-		if key == "energy" and sleeping:
-			rate = -2.0
-		stats[key] = clampf(stats[key] - rate * delta, 0.0, 100.0)
+func _process(_delta: float) -> void:
 	_update_badges()
-	_save_timer += delta
-	if _save_timer >= 10.0:
-		_save()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		_save()
 
+# Enerji rozeti; aclik/sikilma/kir barlari stat_hud.gd icinde
 func _update_badges() -> void:
-	for entry in [["Food", "food"], ["Energy", "energy"], ["Clean", "clean"]]:
-		var label := ui.get_node_or_null("Badges/%s/Box/Value" % entry[0]) as Label
-		if label:
-			label.text = "%d%%" % roundi(stats[entry[1]])
-
-func _add_stat(key: String, amount: float) -> void:
-	stats[key] = clampf(stats[key] + amount, 0.0, 100.0)
-	_save()
+	var label := ui.get_node_or_null("Badges/Energy/Box/Value") as Label
+	if label and stats:
+		label.text = "%d%%" % stats.percent("energy")
 
 func _load() -> void:
 	var config := ConfigFile.new()
 	if config.load(SAVE_PATH) != OK:
 		return
-	for key in stats:
-		stats[key] = clampf(float(config.get_value("stats", key, stats[key])), 0.0, 100.0)
 	if voice:
 		voice.set_pitch(float(config.get_value("voice", "pitch", voice.pitch)))
 		voice.threshold_db = float(config.get_value("voice", "threshold_db", voice.threshold_db))
 
 func _save() -> void:
-	_save_timer = 0.0
 	var config := ConfigFile.new()
-	for key in stats:
-		config.set_value("stats", key, stats[key])
 	if voice:
 		config.set_value("voice", "pitch", voice.pitch)
 		config.set_value("voice", "threshold_db", voice.threshold_db)
@@ -267,6 +240,8 @@ func _wake() -> void:
 	_face("idle")
 
 func _apply_sleep() -> void:
+	if stats:
+		stats.sleeping = sleeping
 	var shade := ui.get_node_or_null("SleepShade") as CanvasItem
 	if shade:
 		shade.visible = sleeping
@@ -280,56 +255,12 @@ func _apply_sleep() -> void:
 	if touch:
 		touch.process_mode = Node.PROCESS_MODE_DISABLED if sleeping else Node.PROCESS_MODE_INHERIT
 
-# --- Mutfak ---
-func _fill_food_menu() -> void:
-	var list := ui.get_node_or_null("FoodMenu/List")
-	if list == null:
-		return
-	for i in FOODS.size():
-		var button := _make_button(FOODS[i])
-		button.pressed.connect(_select_food.bind(i))
-		list.add_child(button)
-
-func _select_food(index: int) -> void:
-	food_index = index
-	_step_food(0)
-	_close_menus()
-
-func _step_food(step: int) -> void:
-	food_index = posmod(food_index + step, FOODS.size())
-	var button := ui.get_node_or_null("MutfakPanel/FoodButton") as Button
-	if button:
-		button.text = FOODS[food_index]
-
-func _eat() -> void:
-	if _action and _action.is_running():
-		return
-	_close_menus()
-	_add_stat("food", 15.0)
-	if _play_animation(&"eat"):
-		return
-	var anim := _cat_anim()
-	if anim == null or not anim.has_method("set_expression"):
-		return
-	var table = anim.get("expressions")
-	if table is Dictionary and table.has("idle") and table.has("shocked"):
-		var chew: Dictionary = table["idle"].duplicate()
-		chew["mouth"] = table["shocked"]["mouth"]
-		chew["mouth_frame"] = table["shocked"]["mouth_frame"]
-		table["chew"] = chew
-	_action = create_tween()
-	for i in 5:
-		_action.tween_callback(_face.bind("chew"))
-		_action.tween_interval(0.18)
-		_action.tween_callback(_face.bind("idle"))
-		_action.tween_interval(0.14)
-	_action.tween_callback(_react.bind("play_happy"))
-
 # --- Banyo ---
 func _bath() -> void:
 	if (_action and _action.is_running()) or cat_rig == null:
 		return
-	_add_stat("clean", 25.0)
+	if stats:
+		stats.apply_wash(25.0)
 	_particles = [
 		_make_particles(Vector2(0, -560), Color(0.45, 0.75, 1.0, 0.9), Vector2(0, 1400), 0.35, 120),
 		_make_particles(Vector2(0, 80), Color(1, 1, 1, 0.85), Vector2(0, -90), 1.4, 60),
@@ -406,11 +337,22 @@ func _open_games() -> void:
 		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty.add_theme_font_size_override("font_size", 48)
 		list.add_child(empty)
+		var ball := _make_button("Top oyna")
+		ball.pressed.connect(_quick_play)
+		list.add_child(ball)
 	for file in games:
 		var button := _make_button(file.get_basename().capitalize())
 		button.pressed.connect(_start_game.bind(GAME_DIR.path_join(file)))
 		list.add_child(button)
 	_toggle_menu("GameMenu")
+
+# Mini oyun yokken hizli oyun
+func _quick_play() -> void:
+	_close_menus()
+	if stats:
+		stats.apply_play()
+	_react("play_startle")
+	get_tree().create_timer(0.45).timeout.connect(_react.bind("play_happy"))
 
 func _make_button(text: String) -> Button:
 	var button := Button.new()
@@ -447,6 +389,8 @@ func _close_game() -> void:
 	if _game_layer:
 		_game_layer.queue_free()
 		_game_layer = null
+		if stats:
+			stats.apply_play()
 	_set_main_active(true)
 
 # Mini oyun acikken kedi dokunusu ve oda kaydirma kapali

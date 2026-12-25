@@ -27,7 +27,14 @@
 
 [ext_resource type="Script" path="res://scripts/bath_controller.gd" id="bath_ctrl"]
 
+[ext_resource type="Script" path="res://scripts/stat_manager.gd" id="stat_mgr"]
+
+[ext_resource type="Script" path="res://scripts/stat_hud.gd" id="stat_hud"]
+
 [node name="Main" type="Node2D" unique_id=533259203]
+
+[node name="Stats" type="Node" parent="."]
+script = ExtResource("stat_mgr")
 
 [node name="BgCurrent" type="Sprite2D" parent="." unique_id=1444031254]
 
@@ -521,3 +528,7 @@ script = ExtResource("food_drag")
 
 [node name="BathController" type="Node" parent="."]
 script = ExtResource("bath_ctrl")
+
+[node name="StatHud" type="Node" parent="."]
+script = ExtResource("stat_hud")
+

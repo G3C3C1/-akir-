@@ -4,13 +4,17 @@ extends "res://scripts/drag_base.gd"
 signal bath_state_changed(dirt: float, foam: float)
 signal became_clean
 
-@export_range(0.0, 100.0) var dirt: float = 40.0
+# Kir degeri Main/Stats icinde tutulur; burasi ayni degeri okur/yazar
+var stats: Node
+var dirt: float:
+	get:
+		return stats.get_value("dirt") if stats else 0.0
+	set(value):
+		if stats:
+			stats.set_value("dirt", value)
 @export_range(0.0, 100.0) var foam: float = 0.0
 @export var soap_rate: float = 28.0 # kopuk / sn (sabun kedide gezerken)
 @export var rinse_rate: float = 22.0 # durulama / sn
-@export var passive_dirt_per_min: float = 2.0
-@export var game_dirt: float = 10.0 # her mini oyun sonrasi
-@export var food_dirt: float = 3.0 # her yemek sonrasi
 
 const SAVE_PATH := "user://bath.cfg"
 const TOOL_SIZE := 210.0
@@ -29,10 +33,10 @@ var _foam_fx: CPUParticles2D
 var _water_fx: CPUParticles2D
 var _save_timer: float = 0.0
 var _shown: Vector2 = Vector2(-1, -1)
-var _game_open: bool = false
 
 func _ready() -> void:
 	_setup_refs()
+	stats = main.get_node_or_null("Stats")
 	_load_state()
 	_build.call_deferred()
 
@@ -77,9 +81,10 @@ func _build() -> void:
 	_build_overlay()
 	panel.visibility_changed.connect(_on_panel_visibility.bind(panel))
 	ui.visibility_changed.connect(_on_ui_visibility)
-	var food := main.get_node_or_null("FoodDrag")
-	if food and food.has_signal("food_eaten"):
-		food.food_eaten.connect(func(_id: String) -> void: add_dirt(food_dirt))
+	if stats:
+		stats.changed.connect(func(key: String, _v: float) -> void:
+			if key == "dirt":
+				_refresh())
 	_on_panel_visibility(panel)
 	_refresh(true)
 
@@ -130,6 +135,8 @@ func _start_drag(kind: String) -> void:
 	_moved = 0.0
 	_move_timer = 0.0
 	_lock_world()
+	if stats:
+		stats.paused["dirt"] = kind == "shower"
 	_buttons[kind].get_node("Art").visible = false
 	_tool_pos = _buttons[kind].get_global_rect().get_center()
 	_ghost.visible = true
@@ -150,6 +157,9 @@ func _drag_cancelled() -> void:
 	_end_tool(false)
 
 func _end_tool(animate: bool) -> void:
+	if stats:
+		stats.paused["dirt"] = false
+		stats.save()
 	_foam_fx.emitting = false
 	_water_fx.emitting = false
 	var button: Button = _buttons[_tool]
@@ -168,8 +178,6 @@ func _end_tool(animate: bool) -> void:
 
 # --- Durum ---
 func _process(delta: float) -> void:
-	if passive_dirt_per_min > 0.0 and not (dragging and _tool == "shower"):
-		dirt = minf(dirt + passive_dirt_per_min / 60.0 * delta, 100.0)
 	if dragging:
 		_use_tool(delta)
 	_save_timer += delta
@@ -201,8 +209,9 @@ func _use_tool(delta: float) -> void:
 				_celebrate()
 
 func add_dirt(amount: float) -> void:
-	dirt = clampf(dirt + amount, 0.0, 100.0)
-	_save_state()
+	if stats:
+		stats.add("dirt", amount)
+		stats.save()
 
 func _celebrate() -> void:
 	became_clean.emit()
@@ -216,12 +225,12 @@ func _celebrate() -> void:
 	tw.tween_property(cat_rig, "rotation", base, 0.08)
 
 func _refresh(force: bool = false) -> void:
-	var now := Vector2(floorf(dirt), floorf(foam))
+	var now := Vector2(roundi(dirt), roundi(foam))
 	if not force and now == _shown:
 		return
 	_shown = now
 	if _info:
-		_info.text = "Kir %%%d    Köpük %%%d" % [ceili(dirt), ceili(foam)]
+		_info.text = "Köpük %%%d" % roundi(foam)
 	if _overlay:
 		_overlay.queue_redraw()
 	bath_state_changed.emit(dirt, foam)
@@ -252,7 +261,7 @@ func _build_overlay() -> void:
 	body.add_child(_overlay)
 
 func _draw_overlay() -> void:
-	var alpha := dirt / 100.0 * 0.7
+	var alpha := roundi(dirt) / 100.0 * 0.7
 	for i in _spots.size():
 		var p := _spots[i]
 		_overlay.draw_circle(p, 34.0 + (i % 3) * 14.0, Color(0.3, 0.19, 0.08, alpha * 0.6))
@@ -271,34 +280,19 @@ func _on_panel_visibility(panel: Control) -> void:
 		b.visible = on
 	_info.visible = on
 
-# Mini oyun UI'yi gizler; geri donunce kedi biraz kirlenir
 func _on_ui_visibility() -> void:
 	if not ui.visible:
 		cancel_drag()
-		_game_open = true
-	elif _game_open:
-		_game_open = false
-		add_dirt(game_dirt)
 
 # --- Kayit ---
 func _load_state() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) != OK:
-		return
-	var away := _minutes_since(float(cfg.get_value("bath", "time", 0.0)))
-	dirt = clampf(float(cfg.get_value("bath", "dirt", dirt)) + away * passive_dirt_per_min, 0.0, 100.0)
-	foam = clampf(float(cfg.get_value("bath", "foam", 0.0)), 0.0, 100.0)
-
-func _minutes_since(since: float) -> float:
-	if since <= 0.0:
-		return 0.0
-	return maxf(Time.get_unix_time_from_system() - since, 0.0) / 60.0
+	if cfg.load(SAVE_PATH) == OK:
+		foam = clampf(float(cfg.get_value("bath", "foam", 0.0)), 0.0, 100.0)
 
 func _save_state() -> void:
 	var cfg := ConfigFile.new()
-	cfg.set_value("bath", "dirt", dirt)
 	cfg.set_value("bath", "foam", foam)
-	cfg.set_value("bath", "time", Time.get_unix_time_from_system())
 	cfg.save(SAVE_PATH)
 
 func _exit_tree() -> void:
